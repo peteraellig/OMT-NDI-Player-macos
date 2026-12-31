@@ -1,6 +1,8 @@
 # FastVideo OMT Player for macOS
 
-**Version 1.1.0.10** Â· Apple silicon Â· macOS 14 or later Â· [Windows version](https://github.com/peteraellig/OMT-NDI-Player)
+Also available as a **[Windows version](https://github.com/peteraellig/OMT-NDI-Player)**.
+
+**Version 1.1.0.10** &middot; Apple silicon &middot; macOS 14 or later
 
 A player for **Open Media Transport (OMT)** and **NDI** sources: picture, sound with level meters, fullscreen, optional HTTP API.
 
