@@ -1,0 +1,14 @@
+FastVideo OMT Player for macOS - third-party components
+=======================================================
+
+FastVideo OMT Player by Peter Aellig / Nicos Manadis (MIT License) uses the following components. The licence texts are in this folder.
+
+1. Open Media Transport (OMT) - libomt.dylib, libvmx.dylib
+   Finding and receiving OMT sources. Licence: MIT, see OMT-LICENSE.txt. https://www.openmediatransport.org
+
+2. NDI(R)
+   Finding and receiving NDI sources. The NDI runtime is NOT part of this program: it is used when it is installed
+   on the Mac (NDI Tools or NDI SDK from https://ndi.video). NDI(R) is a registered trademark of Vizrt NDI AB.
+
+3. .NET (Microsoft)
+   The program contains the .NET runtime. Licence: MIT, see dotnet-LICENSE.txt and dotnet-ThirdPartyNotices.txt.

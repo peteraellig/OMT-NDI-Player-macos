@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FastVideo OMT Player</title>
+<!-- The window of the Windows version (Form1.Designer.cs, Setting.Designer.cs, ApiHelpForm.Designer.cs: same places, texts and
+     colours). The picture itself is not here: #video is a hole, the program draws behind it (native/video.mm).
+     Every text that changes has a fixed place and figures of one width: nothing moves. -->
+<style>
+:root { color-scheme: dark; --bg:#0b2547; --panel:#1b4478; --field:#2a5a98; --hover:#3567aa; --line:#8cc4ff; --text:#fff; --dim:#d2e4fa;
+  --warning:#ffd84a; --go:#3ccf5e; --stop:#b3261e; --stopline:#ff9b94; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+body { font: 13px -apple-system, sans-serif; font-variant-numeric: tabular-nums; color: var(--text); user-select: none; -webkit-user-select: none; cursor: default; }
+#all { position: absolute; left: 0; top: 0; width: 1196px; height: 784px; transform-origin: 0 0; }
+#all > *, .card > *, header > * { position: absolute; }
+.text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r { text-align: right; } .c { text-align: center; } .dim { color: var(--dim); }
+.small { font-size: 11px; line-height: 22px; }
+b { font-weight: 600; }
+/* everything but the hole is painted, piece by piece around it */
+.paint { background: var(--bg); }
+header { left: 0; top: 0; width: 1196px; height: 58px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.card > * { margin: -1px 0 0 -1px; }
+.title { font-weight: 600; font-size: 12px; line-height: 22px; color: var(--dim); }
+button { font: 600 13px -apple-system, sans-serif; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 0; }
+button:hover { background: var(--hover); }
+button:active { filter: brightness(.85); }
+button:disabled { opacity: .5; }
+button.big { font-size: 16px; font-weight: 700; }
+button.go { background: var(--go); border-color: #d4f7dc; color: var(--bg); }
+button.stop { background: var(--stop); border-color: var(--stopline); }
+button.go:hover, button.stop:hover { filter: brightness(1.1); }
+:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+select, input[type=text], input[type=password], input[type=number] { font: 13px -apple-system, sans-serif; font-variant-numeric: tabular-nums; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 3px; padding: 0 6px; height: 28px; }
+select { appearance: none; -webkit-appearance: none; padding-right: 24px;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 8px center; }
+input:disabled { opacity: .5; }
+#arrow { border-radius: 0 3px 3px 0; background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat center; }
+#arrow:hover { background-color: var(--hover); }
+#list { z-index: 5; left: 20px; top: 127px; min-width: 600px; max-width: 1160px; max-height: 420px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 18px #0008; }
+#list div { padding: 0 8px; line-height: 26px; white-space: nowrap; }
+#list div.on { background: var(--hover); }
+#list div.none { color: var(--dim); }
+a { color: var(--text); text-decoration: underline; cursor: pointer; }
+.warning { color: var(--warning); }
+#shade { position: fixed; inset: 0; background: #0006; z-index: 10; }
+.dialog { position: absolute; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 40px #000a; z-index: 11; }
+.dialog > * { position: absolute; }
+.dialog h1 { margin: 0; left: 14px; top: 0; font-size: 13px; line-height: 38px; }
+label { white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+input[type=checkbox] { accent-color: var(--hover); width: 15px; height: 15px; margin: 0; }
+#helpText { left: 12px; top: 40px; right: 12px; bottom: 56px; margin: 0; padding: 10px 12px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; user-select: text; -webkit-user-select: text; cursor: text; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="all">
+  <div class="paint" style="left:0;top:58px;width:100%;height:120px"></div>
+  <div class="paint" style="left:0;top:178px;width:168px;bottom:0"></div>
+  <div class="paint" style="left:1188px;top:178px;width:8px;bottom:0"></div>
+  <div class="paint" style="left:0;bottom:0;width:100%;height:32px"></div>
+
+  <header>
+    <div class="text" style="left:14px;top:17px;width:122px;line-height:24px"><span class="dim">Format</span> <b id="resolution">-</b></div>
+    <div class="text" style="left:142px;top:17px;width:134px;line-height:24px" id="rate"><span class="dim">Rate</span> <b id="bandwidth">-</b></div>
+    <div class="text" style="left:282px;top:17px;width:140px;line-height:24px"><span class="dim">Time</span> <b id="timestamp">-</b></div>
+    <img src="logo.png" alt="FastVideo OMT Player" style="left:458px;top:12px;width:280px;height:34px" draggable="false">
+    <button style="left:776px;top:14px;width:70px;height:30px" data-cmd="help">? Help</button>
+    <button style="left:854px;top:14px;width:84px;height:30px" data-cmd="settings">Settings</button>
+    <button style="left:946px;top:14px;width:60px;height:30px" data-cmd="exit">Exit</button>
+    <div class="text dim r" style="left:1012px;top:9px;width:174px;font-size:12px;line-height:18px" id="version"></div>
+    <div class="text r" style="left:1006px;top:27px;width:180px;line-height:22px" id="clock"></div>
+  </header>
+
+  <div class="card" style="left:8px;top:66px;width:640px;height:104px">
+    <div class="title" style="left:12px;top:6px">SOURCE</div>
+    <div class="text" style="left:84px;top:6px;width:544px;line-height:22px" id="status">searching sources...</div>
+    <input type="text" id="source" spellcheck="false" autocomplete="off" placeholder="select source" style="left:12px;top:33px;width:362px;border-radius:3px 0 0 3px">
+    <button id="arrow" tabindex="-1" aria-label="Sources" style="left:373px;top:33px;width:25px;height:28px"></button>
+    <button style="left:406px;top:32px;width:84px;height:30px;font-weight:400" data-cmd="refresh">Refresh</button>
+    <div class="text" style="left:12px;top:70px;width:478px;line-height:24px;font-weight:600;white-space:pre" id="state">■ DISCONNECTED</div>
+    <button class="big go" style="left:500px;top:32px;width:128px;height:62px" id="connect" data-cmd="connect">▶ Connect</button>
+    <button class="big stop" style="left:500px;top:32px;width:128px;height:62px" id="disconnect" data-cmd="disconnect" hidden>■ Disconnect</button>
+  </div>
+
+  <div class="card" style="left:656px;top:66px;width:300px;height:104px">
+    <div class="title" style="left:12px;top:6px">AUDIO</div>
+    <div class="text r" style="left:84px;top:6px;width:204px;line-height:22px" id="received"></div>
+    <select id="audio" style="left:12px;top:33px;width:276px"></select>
+    <div class="text dim" style="left:12px;top:70px;width:276px;line-height:24px" id="output"></div>
+  </div>
+
+  <div class="card" style="left:964px;top:66px;width:224px;height:104px">
+    <button class="big" style="left:12px;top:12px;width:200px;height:50px" data-cmd="fullscreen" id="fullscreen">Fullscreen</button>
+    <div class="text dim c" style="left:12px;top:70px;width:200px;line-height:24px" id="autoStart">Automatic start: off</div>
+  </div>
+
+  <canvas id="meter" style="left:8px;top:178px;width:152px;height:574px" role="img" aria-label="Input audio channels 1 to 8, dBFS"></canvas>
+  <div id="video" style="left:168px;top:178px;width:1020px;height:574px"></div>
+  <div id="list" hidden></div>
+
+  <div class="text dim small" style="left:8px;bottom:5px;width:300px">Open Media Transport (OMT) · <a data-cmd="license">MIT License</a></div>
+  <div class="text dim small c" style="left:312px;bottom:5px;width:500px;white-space:pre">N next source   ·   P previous source   ·   F or double-click fullscreen   ·   Esc window</div>
+  <div class="text dim small r" style="left:816px;bottom:5px;width:372px">NDI® is a registered trademark of Vizrt NDI AB · <a data-cmd="ndi">https://ndi.video/</a></div>
+</div>
+
+<div id="shade" hidden></div>
+<div class="dialog" id="settings" style="width:560px;height:586px" role="dialog" aria-label="Settings" hidden>
+  <h1>Settings</h1>
+  <div class="card" style="left:12px;top:42px;width:536px;height:134px">
+    <div class="title" style="left:14px;top:6px">AUTOMATIC START</div>
+    <label style="left:14px;top:32px;height:24px"><input type="checkbox" id="StartFullscreen">Connect automatically and go fullscreen</label>
+    <div style="left:14px;top:64px;line-height:28px">Source</div><select id="StartSourceName" style="left:120px;top:64px;width:400px"></select>
+    <div style="left:14px;top:98px;line-height:26px">Number</div><input type="number" id="SelectedSource" min="1" max="9999" style="left:120px;top:98px;width:75px;height:26px">
+    <div class="dim" style="left:206px;top:98px;line-height:26px">position in the source list, 1 is the first</div>
+  </div>
+  <div class="card" style="left:12px;top:186px;width:536px;height:162px">
+    <div class="title" style="left:14px;top:6px">HTTP API</div>
+    <label style="left:14px;top:32px;height:24px"><input type="checkbox" id="ApiEnabled">API enabled (network)</label>
+    <div style="left:14px;top:62px;line-height:26px">Port</div><input type="number" id="ApiPort" min="1" max="65535" style="left:120px;top:62px;width:90px;height:26px">
+    <div style="left:14px;top:92px;line-height:26px">Password</div><input type="password" id="ApiPassword" autocomplete="off" style="left:120px;top:92px;width:260px;height:26px">
+    <label style="left:392px;top:93px;height:24px"><input type="checkbox" id="showPassword">Show</label>
+    <div class="dim" style="left:14px;top:124px;line-height:26px">Empty password: no password required. Commands: see Help.</div>
+  </div>
+  <div class="card" style="left:12px;top:358px;width:536px;height:164px">
+    <div class="title" style="left:14px;top:6px">RECEIVE QUALITY</div>
+    <div style="left:14px;top:32px;line-height:28px">OMT quality preference</div>
+    <select id="quality" style="left:200px;top:32px;width:320px"><option>Default (sender / other receivers)<option>Low<option>Medium<option>High</select>
+    <div style="left:14px;top:66px;line-height:28px">NDI receive bandwidth</div>
+    <select id="ndiBandwidth" style="left:200px;top:66px;width:320px"><option>Highest (full resolution)<option>Lowest (reduced resolution)</select>
+    <div class="dim" style="left:14px;top:100px;width:506px;font-size:12px;line-height:18px">Used from the next connection on. OMT: a fixed quality of the sender wins;<br>with an automatic sender the highest wish of all receivers counts.<br>NDI: lowest means a smaller picture.</div>
+  </div>
+  <button style="left:12px;top:538px;width:100px;height:34px" id="settingsHelp">? Help</button>
+  <button style="left:326px;top:538px;width:106px;height:34px" id="save">Save</button>
+  <button style="left:442px;top:538px;width:106px;height:34px" id="cancel">Cancel</button>
+</div>
+<div class="dialog" id="help" style="width:760px;height:680px" role="dialog" aria-label="Help" hidden>
+  <h1>Help</h1>
+  <pre id="helpText" tabindex="0"></pre>
+  <button style="right:12px;bottom:12px;width:106px;height:34px" id="helpClose">Close</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const send = (cmd, more) => webkit.messageHandlers.fv.postMessage(JSON.stringify({ cmd, ...more }));
+const setText = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+let items = [], listOpen = false, marked = -1;
+
+// ---- place: one size as on Windows; on a small screen the picture gets lower, on a narrow one everything smaller ----
+function place() {
+  const z = Math.min(1, innerWidth / 1196), h = innerHeight / z, a = $('all');
+  a.style.height = h + 'px';
+  a.style.transform = z < 1 ? `scale(${z})` : '';
+  for (const id of ['meter', 'video']) $(id).style.height = h - 210 + 'px';
+  const r = $('video').getBoundingClientRect();
+  send('hole', { x: r.left, y: r.top, w: r.width, h: r.height });
+  for (const d of document.querySelectorAll('.dialog')) {
+    const w = parseInt(d.style.width), dh = d.dataset.h ??= parseInt(d.style.height);
+    d.style.height = Math.min(dh, d.id === 'help' ? innerHeight - 16 : dh) + 'px';
+    d.style.left = Math.max(0, (innerWidth - w) / 2) + 'px';
+    d.style.top = Math.max(0, (innerHeight - parseInt(d.style.height)) / 2) + 'px';
+  }
+}
+addEventListener('resize', place);
+
+// ---- source field: list and free text (omt://address), as the combo box on Windows ----
+const source = $('source');
+function choose(text) { source.value = text; source.title = text; send('text', { value: text }); }
+function drop(open) {
+  listOpen = open;
+  $('list').hidden = !open;
+  if (!open) return;
+  marked = items.indexOf(source.value);
+  $('list').replaceChildren(...(items.length ? items : ['no sources found']).map((t, i) => {
+    const d = document.createElement('div');
+    d.textContent = t;
+    if (!items.length) { d.className = 'none'; return d; }
+    d.onmouseenter = () => mark(i);
+    d.onclick = () => { choose(t); drop(false); source.blur(); };
+    return d;
+  }));
+  mark(marked);
+}
+function mark(i) {
+  marked = i;
+  [...$('list').children].forEach((d, n) => d.classList.toggle('on', n === i));
+  $('list').children[i]?.scrollIntoView({ block: 'nearest' });
+}
+$('arrow').onclick = () => drop(!listOpen);
+source.oninput = () => send('text', { value: source.value });
+source.onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!items.length) return;
+    if (e.altKey) { drop(!listOpen); return; }
+    const now = listOpen ? marked : items.indexOf(source.value), next = Math.max(0, Math.min(items.length - 1, now + (e.key === 'ArrowDown' ? 1 : -1)));
+    if (listOpen) mark(next); else choose(items[next]);
+  } else if (e.key === 'Enter') {
+    e.stopPropagation();
+    if (listOpen) { if (items[marked]) choose(items[marked]); drop(false); }
+    else { send('connect'); source.blur(); }
+  } else if (e.key === 'Escape') { drop(false); source.blur(); }
+};
+addEventListener('mousedown', e => {
+  if (listOpen && !$('list').contains(e.target) && e.target !== $('arrow')) drop(false);
+  if (!e.target.closest('input, select')) document.activeElement?.blur?.();   // N, P and F work again
+});
+
+// ---- buttons, keys ----
+for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => { b.blur?.(); send(b.dataset.cmd); };
+$('video').ondblclick = () => send('fullscreen');
+$('audio').replaceChildren(...['1/2', '3/4', '5/6', '7/8'].map(p => 'Stereo ' + p).concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => `Mono ${n} → L+R`)).map(t => new Option(t)));
+$('audio').onchange = e => { send('audio', { index: e.target.selectedIndex }); e.target.blur(); };
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!$('shade').hidden) {
+    if (e.key === 'Escape') { if (!$('help').hidden) closeHelp(); else show('settings', false); }
+    else if (e.key === 'Enter' && $('help').hidden && !e.target.closest('button, select')) saveSettings();
+    return;
+  }
+  if (listOpen && e.key === 'Escape') { drop(false); return; }
+  if (e.repeat || e.target.closest('input, select')) return;
+  const cmd = { n: 'next', p: 'prev', f: 'fullscreen' }[e.key.toLowerCase()];
+  if (cmd) { e.preventDefault(); drop(false); send(cmd); }
+});
+addEventListener('contextmenu', e => { if (!e.target.closest('input, pre')) e.preventDefault(); });
+
+// ---- settings, help ----
+function show(id, on) { $(id).hidden = !on; $('shade').hidden = $('settings').hidden && $('help').hidden; if (on) document.activeElement?.blur?.(); }
+const byNumber = 'By number in the source list';
+function openSettings(m) {
+  drop(false);
+  $('StartSourceName').replaceChildren(...[byNumber, ...m.sources].map(t => new Option(t)));
+  $('StartSourceName').selectedIndex = m.StartSourceName ? m.sources.indexOf(m.StartSourceName) + 1 : 0;
+  for (const k of ['StartFullscreen', 'ApiEnabled']) $(k).checked = m[k];
+  for (const k of ['SelectedSource', 'ApiPort', 'ApiPassword']) $(k).value = m[k];
+  $('quality').selectedIndex = m.quality;
+  $('ndiBandwidth').selectedIndex = m.NdiLowBandwidth ? 1 : 0;
+  $('showPassword').checked = false; $('ApiPassword').type = 'password';
+  numberOn();
+  show('settings', true);
+}
+const numberOn = () => $('SelectedSource').disabled = $('StartSourceName').selectedIndex > 0;
+$('StartSourceName').onchange = numberOn;
+$('showPassword').onchange = e => $('ApiPassword').type = e.target.checked ? 'text' : 'password';
+const number = (id, low, high) => $(id).value = Math.max(low, Math.min(high, Math.round(+$(id).value) || low));
+function saveSettings() {
+  send('saveSettings', { StartFullscreen: $('StartFullscreen').checked, StartSourceName: $('StartSourceName').selectedIndex > 0 ? $('StartSourceName').value : '', SelectedSource: +number('SelectedSource', 1, 9999),
+    ApiEnabled: $('ApiEnabled').checked, ApiPort: +number('ApiPort', 1, 65535), ApiPassword: $('ApiPassword').value, quality: $('quality').selectedIndex, NdiLowBandwidth: $('ndiBandwidth').selectedIndex === 1 });
+}
+$('save').onclick = saveSettings;
+$('cancel').onclick = () => show('settings', false);
+$('settingsHelp').onclick = () => send('help', { port: +number('ApiPort', 1, 65535) });
+const closeHelp = () => show('help', false);
+$('helpClose').onclick = closeHelp;
+
+// ---- meter (AudioLevelMeter.cs): dBFS, falls 30 dB/s, peak line stays 1.5 s and falls 20 dB/s, clip mark 1 s ----
+const levels = Array(8).fill(-60), holds = Array(8).fill(-60), holdUntil = Array(8).fill(0), clipUntil = Array(8).fill(0);
+let active = 0, before = performance.now(), idle = false;
+function meter(peaks, channels) {
+  const now = performance.now(), dt = Math.min(1, (now - before) / 1000);
+  before = now;
+  for (let c = 0; c < 8; c++) {
+    if (c >= channels || c >= active) { levels[c] = holds[c] = -60; holdUntil[c] = clipUntil[c] = 0; }
+    if (c >= channels) continue;
+    const db = peaks[c] > 0 ? Math.max(-60, Math.min(0, 20 * Math.log10(peaks[c]))) : -60;
+    levels[c] = Math.max(db, -60, levels[c] - dt * 30);
+    if (db >= holds[c]) { holds[c] = db; holdUntil[c] = now + 1500; }
+    else if (now > holdUntil[c]) holds[c] = Math.max(levels[c], holds[c] - dt * 20);
+    if (peaks[c] >= 1) clipUntil[c] = now + 1000;
+  }
+  active = channels;
+}
+const canvas = $('meter'), g = canvas.getContext('2d');
+let drawn = '';
+function drawMeter() {
+  const w = 152, h = canvas.clientHeight, k = devicePixelRatio, now = performance.now();
+  const look = [active, h, k, ...levels, ...holds, ...clipUntil.map(t => now < t)].join();
+  if (look === drawn) return;
+  drawn = look;
+  if (canvas.width !== w * k || canvas.height !== Math.round(h * k)) { canvas.width = w * k; canvas.height = Math.round(h * k); }
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = '#2a5a98'; g.fillRect(0, 0, w, h);
+  g.font = '12px -apple-system, sans-serif'; g.fillStyle = '#d2e4fa'; g.textBaseline = 'middle';
+  const left = 30, top = 22, bottom = h - 22, high = bottom - top;
+  g.textAlign = 'left'; g.fillText('dBFS', 3, 8);
+  g.textAlign = 'right';
+  for (const db of [0, -6, -12, -18, -24, -36, -48, -60]) g.fillText(db, left - 3, bottom - (db + 60) / 60 * high);
+  g.textAlign = 'center';
+  if (!active) { g.fillText('no audio', left + (w - left) / 2, top + high / 2); return; }
+  const column = (w - left - 3) / active;
+  for (let c = 0; c < active; c++) {
+    const x = left + Math.floor(c * column), bw = Math.max(1, Math.floor(column - 3)), fill = (levels[c] + 60) / 60 * high;
+    g.fillStyle = '#000'; g.fillRect(x, top, bw, high);
+    for (let o = 0; o < fill; o += 4) {
+      const db = -60 + 60 * o / high, s = Math.min(3, fill - o);
+      g.fillStyle = db >= -6 ? '#ff3b30' : db >= -18 ? '#ffd84a' : '#32cd32';
+      g.fillRect(x, bottom - o - s, bw, s);
+    }
+    if (holds[c] > -60) { g.fillStyle = '#fff'; g.fillRect(x, bottom - 1 - Math.min(high - 1, (holds[c] + 60) / 60 * high), bw, 1); }
+    g.fillStyle = now < clipUntil[c] ? '#ff3b30' : '#555a66'; g.fillRect(x, top - 6, bw, 3);
+    g.fillStyle = '#d2e4fa'; g.fillText(c + 1, x + bw / 2, bottom + 11);
+  }
+}
+
+// ---- from the program ----
+window.fvMessage = m => {
+  if (m.type === 'state') {
+    if (!listOpen) items = m.items;
+    if (!listOpen && source.value !== m.text && !(document.activeElement === source && !m.items.includes(source.value))) { source.value = m.text; source.title = m.text; }
+    for (const k of ['resolution', 'bandwidth', 'timestamp', 'status', 'state', 'received', 'output', 'autoStart', 'clock']) setText($(k), m[k]);
+    for (const k of ['status', 'state', 'output']) if ($(k).title !== m[k]) $(k).title = m[k];
+    $('rate').title = m.bandwidthTip;
+    $('state').classList.toggle('warning', m.warning);
+    $('connect').hidden = m.connected; $('disconnect').hidden = !m.connected;
+    if (document.activeElement !== $('audio') && $('audio').selectedIndex !== m.audio) $('audio').selectedIndex = m.audio;
+    meter(m.peaks, m.channels);
+    drawMeter();
+  } else if (m.type === 'init') setText($('version'), m.version);
+  else if (m.type === 'settings') openSettings(m);
+  else if (m.type === 'saved') show('settings', false);
+  else if (m.type === 'help') { drop(false); $('helpText').textContent = m.text; $('helpText').scrollTop = 0; show('help', true); }
+};
+place();
+drawMeter();
+send('ready');
+</script>
+</body>
+</html>
